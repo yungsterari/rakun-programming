@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rakun Programming — Armado Semanal</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f4f0; color: #1a1a1a; min-height: 100vh; padding: 2rem 1rem; }
+  .container { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .sub { font-size: 14px; color: #666; margin-bottom: 2rem; }
+  .card { background: #fff; border-radius: 12px; border: 1px solid #e8e6e0; padding: 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .grid1 { margin-bottom: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 13px; color: #555; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; background: #fff; color: #1a1a1a; outline: none; transition: border .2s; }
+  input:focus, select:focus { border-color: #1a1a1a; }
+  .btn { background: #1a1a1a; color: #fff; border: none; padding: 11px 20px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; width: 100%; margin-top: 4px; transition: opacity .2s; }
+  .btn:hover { opacity: .82; }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .btn-secondary { background: #fff; color: #1a1a1a; border: 1px solid #ddd; padding: 9px 16px; border-radius: 8px; font-size: 13px; cursor: pointer; margin-top: 8px; transition: background .15s; }
+  .btn-secondary:hover { background: #f5f4f0; }
+  .progress-wrap { background: #eee; border-radius: 100px; height: 6px; margin: 12px 0; overflow: hidden; }
+  .progress-bar { height: 100%; background: #1a1a1a; border-radius: 100px; transition: width .5s; width: 0%; }
+  .steps { display: flex; margin-bottom: 1rem; border-bottom: 1px solid #eee; }
+  .step { flex: 1; text-align: center; padding: 8px 4px; font-size: 12px; color: #aaa; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .3s; }
+  .step.active { color: #1a1a1a; font-weight: 600; border-bottom-color: #1a1a1a; }
+  .step.done { color: #2d7a4f; border-bottom-color: #2d7a4f; }
+  .log { background: #f8f7f3; border: 1px solid #e8e6e0; border-radius: 8px; padding: 1rem; font-size: 13px; font-family: 'SF Mono', 'Fira Code', monospace; line-height: 1.9; max-height: 360px; overflow-y: auto; }
+  .l { margin: 0; }
+  .lok { color: #2d7a4f; }
+  .lerr { color: #c0392b; }
+  .linfo { color: #1a1a1a; font-weight: 600; }
+  .lskip { color: #aaa; }
+  .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 100px; font-weight: 500; }
+  .tag-ok { background: #e6f4ee; color: #2d7a4f; }
+  .tag-err { background: #fde8e6; color: #c0392b; }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 1rem; }
+  .stat { background: #f8f7f3; border-radius: 8px; padding: .75rem; text-align: center; }
+  .stat-num { font-size: 24px; font-weight: 600; }
+  .stat-label { font-size: 12px; color: #888; margin-top: 2px; }
+  .stat-num.ok { color: #2d7a4f; }
+  .stat-num.err { color: #c0392b; }
+  .stat-num.skip { color: #aaa; }
+  #sec-progs, #sec-progress { display: none; }
+  .notice { background: #fff8e6; border: 1px solid #f5d87a; border-radius: 8px; padding: .75rem 1rem; font-size: 13px; color: #7a5c00; margin-bottom: 12px; display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Rakun Programming</h1>
+  <p class="sub">Armado automático semanal — Competition + Clases → Programming</p>
+
+  <div class="card" id="sec-config">
+    <p class="card-title">Configuración</p>
+    <div class="grid1">
+      <div class="field">
+        <label>API Key de Wodify</label>
+        <input type="text" id="api-key" value="s52d5w6qzsmn3hct0j2cal149" />
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>Semana origen (lunes)</label>
+        <input type="date" id="src-week" />
+      </div>
+      <div class="field">
+        <label>Semana Programming (lunes)</label>
+        <input type="date" id="tgt-week" />
+      </div>
+    </div>
+    <button class="btn" id="btn-connect" onclick="connect()">Verificar conexión</button>
+  </div>
+
+  <div class="card" id="sec-progs">
+    <p class="card-title">Programas detectados</p>
+    <div class="notice" id="notice-existing">
+      ⚠️ Ya existe contenido en Programming para esa semana. Al ejecutar se sobreescribirá.
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label>Competition (origen)</label>
+        <select id="prog-comp"></select>
+      </div>
+      <div class="field">
+        <label>Clases CrossFit (origen)</label>
+        <select id="prog-clases"></select>
+      </div>
+    </div>
+    <div class="grid1">
+      <div class="field">
+        <label>Programming (destino)</label>
+        <select id="prog-prog"></select>
+      </div>
+    </div>
+    <button class="btn" id="btn-run" onclick="runAll()">▶ Armar semana completa</button>
+    <button class="btn-secondary" onclick="resetUI()">← Cambiar configuración</button>
+  </div>
+
+  <div class="card" id="sec-progress">
+    <p class="card-title">Progreso</p>
+    <div class="steps">
+      <div class="step" id="st1">1. Competition</div>
+      <div class="step" id="st2">2. Clases</div>
+      <div class="step" id="st3">3. Combinar</div>
+      <div class="step" id="st4">4. Subir</div>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" id="pb"></div></div>
+    <div class="log" id="logbox"></div>
+    <div class="summary" id="summary" style="display:none">
+      <div class="stat"><div class="stat-num ok" id="s-ok">0</div><div class="stat-label">Días subidos</div></div>
+      <div class="stat"><div class="stat-num skip" id="s-skip">0</div><div class="stat-label">Omitidos</div></div>
+      <div class="stat"><div class="stat-num err" id="s-err">0</div><div class="stat-label">Errores</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = 'https://api.wodify.com/v1';
+let programs = [], locationId = null;
+
+function toISO(d){ return d.toISOString().split('T')[0] }
+function addDays(d, n){ const x = new Date(d); x.setDate(x.getDate() + n); return x }
+function getMonday(d){
+  const x = new Date(d);
+  const day = x.getDay();
+  x.setDate(x.getDate() - day + (day === 0 ? -6 : 1));
+  return x;
+}
+
+(function setDates(){
+  const today = new Date();
+  const mon = getMonday(today);
+  document.getElementById('src-week').value = toISO(mon);
+  document.getElementById('tgt-week').value = toISO(addDays(mon, 7));
+})();
+
+function log(msg, cls = ''){
+  const b = document.getElementById('logbox');
+  document.getElementById('sec-progress').style.display = 'block';
+  const p = document.createElement('p');
+  p.className = 'l ' + cls;
+  p.textContent = msg;
+  b.appendChild(p);
+  b.scrollTop = b.scrollHeight;
+}
+
+function setStep(n, s){ document.getElementById('st' + n).className = 'step ' + s }
+function setProg(p){ document.getElementById('pb').style.width = p + '%' }
+
+function resetUI(){
+  document.getElementById('sec-progs').style.display = 'none';
+  document.getElementById('sec-progress').style.display = 'none';
+  document.getElementById('logbox').innerHTML = '';
+  document.getElementById('summary').style.display = 'none';
+  document.getElementById('btn-connect').textContent = 'Verificar conexión';
+  document.getElementById('btn-connect').disabled = false;
+  ['st1','st2','st3','st4'].forEach(id => document.getElementById(id).className = 'step');
+  setProg(0);
+}
+
+async function apiFetch(method, path, key, body){
+  const opts = {
+    method,
+    headers: { 'x-api-key': key, 'Accept': 'application/json', 'Content-Type': 'application/json' }
+  };
+  if(body) opts.body = JSON.stringify(body);
+  const r = await fetch(BASE + path, opts);
+  const txt = await r.text();
+  if(!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt.slice(0, 300));
+  try{ return JSON.parse(txt) } catch(e){ return {} }
+}
+
+async function getWorkoutsForWeek(progId, startDate, key){
+  const map = {};
+  for(let i = 0; i < 7; i++){
+    const date = toISO(addDays(startDate, i));
+    try{
+      const d = await apiFetch('GET', '/workouts?program_id=' + progId + '&date=' + date + '&page_size=5', key);
+      const list = d.data || d || [];
+      if(list.length) map[date] = list[0];
+    } catch(e){}
+  }
+  return map;
+}
+
+function isScoreOnly(comp){
+  const name = (comp.name || '').toLowerCase();
+  const desc = (comp.description || '').toLowerCase();
+  const result = (comp.result_type || '').toLowerCase();
+  const scoreWords = ['rm', '1rm', '2rm', '3rm', '5rm', ' max ', ' pr '];
+  const isTest = scoreWords.some(k => name.includes(k) || desc.includes(k));
+  const isWeight = ['weight', 'load'].some(k => result.includes(k));
+  const hasWod = ['for time', 'amrap', 'emom', 'rounds', 'reps'].some(k => desc.includes(k));
+  return isTest && isWeight && !hasWod;
+}
+
+function cleanComponent(c, order){
+  return {
+    name: c.name || '',
+    description: c.description || '',
+    comment: c.comment || '',
+    result_type_id: c.result_type_id || 7,
+    result_type: c.result_type || 'Checkmark',
+    component_id: c.component_id || null,
+    component_type_id: c.component_type_id || null,
+    scaling_id: c.scaling_id || 1,
+    rounds: c.rounds || 0,
+    sets: c.sets || 0,
+    reps: c.reps || 0,
+    rep_scheme: c.rep_scheme || '',
+    is_section: false,
+    is_benchmark: c.is_benchmark || false,
+    is_video_url: false,
+    video_url: '',
+    video_url_comment: '',
+    is_image: false,
+    image_url: '',
+    image_file_name: '',
+    image_comment: '',
+    order: order
+  };
+}
+
+function buildComponents(compWod, claseWod){
+  const components = [];
+  let order = 1;
+
+  if(compWod && compWod.workout_components){
+    compWod.workout_components
+      .filter(c => !c.is_section)
+      .forEach(c => {
+        components.push(cleanComponent(c, order++));
+      });
+  }
+
+  if(claseWod && claseWod.workout_components){
+    const claseComps = claseWod.workout_components.filter(c => !c.is_section && !isScoreOnly(c));
+    if(claseComps.length > 0){
+      let instructions = '';
+      let comment = '';
+      if(claseComps.length === 1){
+        instructions = [claseComps[0].name, claseComps[0].description].filter(Boolean).join('\n');
+        comment = claseComps[0].comment || '';
+      } else {
+        instructions = claseComps.map((c, i) => {
+          const letter = String.fromCharCode(97 + i);
+          return letter + ') ' + [c.name, c.description].filter(Boolean).join('\n');
+        }).join('\n\n');
+        comment = claseComps.find(c => c.comment)?.comment || '';
+      }
+      components.push({
+        name: 'CrossFit',
+        description: instructions,
+        comment: comment,
+        result_type_id: 7,
+        result_type: 'Checkmark',
+        is_section: false,
+        is_benchmark: false,
+        is_video_url: false,
+        video_url: '',
+        video_url_comment: '',
+        is_image: false,
+        image_url: '',
+        image_file_name: '',
+        image_comment: '',
+        order: order++
+      });
+    }
+  }
+  return components;
+}
+
+async function connect(){
+  const key = document.getElementById('api-key').value.trim();
+  if(!key){ alert('Ingresa tu API key'); return; }
+  const btn = document.getElementById('btn-connect');
+  btn.disabled = true;
+  btn.textContent = 'Conectando...';
+  try{
+    const locData = await apiFetch('GET', '/locations', key);
+    const locs = locData.data || locData || [];
+    if(locs.length) locationId = locs[0].location_id || locs[0].id;
+
+    const data = await apiFetch('GET', '/programs', key);
+    programs = data.data || data || [];
+    if(!programs.length) throw new Error('No se encontraron programas');
+
+    const fill = (id, keywords) => {
+      const sel = document.getElementById(id);
+      sel.innerHTML = '';
+      programs.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.name;
+        if(keywords.some(k => (p.name || '').toLowerCase().includes(k))) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    };
+    fill('prog-comp', ['competition', 'competencia']);
+    fill('prog-clases', ['crossfit', 'clase', 'clases']);
+    fill('prog-prog', ['programming', 'programing']);
+
+    document.getElementById('sec-progs').style.display = 'block';
+    btn.textContent = '✓ Conexión exitosa';
+    btn.disabled = false;
+  } catch(e){
+    alert('Error al conectar: ' + e.message);
+    btn.textContent = 'Verificar conexión';
+    btn.disabled = false;
+  }
+}
+
+async function runAll(){
+  const key = document.getElementById('api-key').value.trim();
+  const srcStart = new Date(document.getElementById('src-week').value + 'T12:00:00');
+  const tgtStart = new Date(document.getElementById('tgt-week').value + 'T12:00:00');
+  const compId = document.getElementById('prog-comp').value;
+  const clasesId = document.getElementById('prog-clases').value;
+  const progId = document.getElementById('prog-prog').value;
+  const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+  document.getElementById('btn-run').disabled = true;
+  document.getElementById('sec-progress').style.display = 'block';
+  document.getElementById('logbox').innerHTML = '';
+  document.getElementById('summary').style.display = 'none';
+  ['st1','st2','st3','st4'].forEach(id => document.getElementById(id).className = 'step');
+  setProg(0);
+
+  let ok = 0, skip = 0, errors = 0;
+
+  try{
+    setStep(1, 'active'); setProg(5);
+    log('Leyendo Competition (' + toISO(srcStart) + ' → ' + toISO(addDays(srcStart, 6)) + ')...', 'linfo');
+    const compWods = await getWorkoutsForWeek(compId, srcStart, key);
+    log('  ' + Object.keys(compWods).length + ' días encontrados en Competition', 'lok');
+    setStep(1, 'done');
+
+    setStep(2, 'active'); setProg(25);
+    log('Leyendo Clases...', 'linfo');
+    const claseWods = await getWorkoutsForWeek(clasesId, srcStart, key);
+    log('  ' + Object.keys(claseWods).length + ' días encontrados en Clases', 'lok');
+    setStep(2, 'done');
+
+    setStep(3, 'active'); setProg(45);
+    log('Combinando contenido...', 'linfo');
+
+    const days = [];
+    for(let i = 0; i < 7; i++){
+      const srcDate = toISO(addDays(srcStart, i));
+      const tgtDate = toISO(addDays(tgtStart, i));
+      const compWod = compWods[srcDate] || null;
+      const claseWod = claseWods[srcDate] || null;
+      if(!compWod && !claseWod){
+        log('  ' + dias[i] + ': sin contenido, omitiendo', 'lskip');
+        skip++;
+      } else {
+        const components = buildComponents(compWod, claseWod);
+        days.push({ date: tgtDate, dia: dias[i], components, compWod, claseWod });
+        const partes = [(compWod ? 'Competition' : ''), (claseWod ? 'Clase' : '')].filter(Boolean).join(' + ');
+        log('  ' + dias[i] + ': ' + partes + ' ✓', 'lok');
+      }
+    }
+    setStep(3, 'done');
+
+    setStep(4, 'active'); setProg(60);
+    log('Subiendo a Programming (' + toISO(tgtStart) + ')...', 'linfo');
+
+    for(let i = 0; i < days.length; i++){
+      const { date, dia, components, compWod } = days[i];
+      try{
+        const existData = await apiFetch('GET', '/workouts?program_id=' + progId + '&date=' + date + '&page_size=5', key);
+        const existList = existData.data || existData || [];
+        const existWod = existList.length ? existList[0] : null;
+
+        const payload = {
+          program_id: parseInt(progId),
+          date: date,
+          name: compWod ? (compWod.name || '') : 'CrossFit',
+          workout_components: components
+        };
+        if(locationId) payload.locations = [locationId];
+
+        if(existWod){
+          await apiFetch('PUT', '/workouts/' + existWod.id, key, payload);
+          log('  ' + dia + ' (' + date + '): actualizado ✓', 'lok');
+        } else {
+          await apiFetch('POST', '/workouts', key, payload);
+          log('  ' + dia + ' (' + date + '): creado ✓', 'lok');
+        }
+        ok++;
+      } catch(e){
+        log('  ' + dia + ' (' + date + '): ERROR — ' + e.message, 'lerr');
+        errors++;
+      }
+      setProg(60 + Math.round((i + 1) / days.length * 38));
+    }
+
+    setStep(4, 'done'); setProg(100);
+    log('', '');
+    log('Listo. ' + ok + ' días subidos, ' + skip + ' omitidos, ' + errors + ' errores.', 'linfo');
+
+    document.getElementById('s-ok').textContent = ok;
+    document.getElementById('s-skip').textContent = skip;
+    document.getElementById('s-err').textContent = errors;
+    document.getElementById('summary').style.display = 'grid';
+    document.getElementById('btn-run').disabled = false;
+
+  } catch(e){
+    log('ERROR GENERAL: ' + e.message, 'lerr');
+    document.getElementById('btn-run').disabled = false;
+  }
+}
+</script>
+</body>
+</html>
